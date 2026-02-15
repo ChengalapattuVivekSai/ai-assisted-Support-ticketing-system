@@ -19,3 +19,37 @@ def create_ticket_api(
         "description": ticket.description,
         "status": ticket.status.value
     }
+
+@router.get("/{ticket_id}", response_model=TicketResponse)
+def get_ticket(ticket_id: str, db: Session = Depends(get_db)):
+    from app.models.ticket import Ticket
+
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+
+    if not ticket:
+        return {"error": "Ticket not found"}
+
+    return {
+        "id": str(ticket.id),
+        "title": ticket.title,
+        "description": ticket.description,
+        "status": ticket.status.value
+    }
+
+
+@router.patch("/{ticket_id}/resolve")
+def resolve_ticket(ticket_id: str, db: Session = Depends(get_db)):
+    from app.models.ticket import Ticket, TicketStatus
+
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+
+    if not ticket:
+        return {"error": "Ticket not found"}
+
+    if ticket.status != TicketStatus.AI_PROCESSED:
+        return {"error": "Ticket not ready for resolution"}
+
+    ticket.status = TicketStatus.RESOLVED
+    db.commit()
+
+    return {"status": "resolved"}
